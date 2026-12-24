@@ -20,7 +20,21 @@ with open(out,'rb') as f: import base64; encoded=base64.b64encode(f.read()).deco
 callback={'action':'render_complete','token':os.environ['CALLBACK_TOKEN'],'contentId':job['contentId'],'videoBase64':encoded}
 import urllib.request
 req=urllib.request.Request(job['callbackUrl'],data=json.dumps(callback).encode(),headers={'Content-Type':'application/json'},method='POST')
-with urllib.request.urlopen(req,timeout=120) as response:
-    result=json.loads(response.read().decode())
-if not result.get('ok'): raise SystemExit('Callback gagal: '+str(result))
-print('MP4 berhasil dikirim ke Google Drive: '+result.get('url',''))
+try:
+    with urllib.request.urlopen(req, timeout=120) as response:
+        response_body = response.read().decode()
+        print("CALLBACK_STATUS:", response.status)
+        print("CALLBACK_URL:", response.geturl())
+        print("CALLBACK_RESPONSE:", response_body)
+        result = json.loads(response_body)
+
+    if not result.get('ok'):
+        raise SystemExit('Callback gagal: ' + str(result))
+
+    print('MP4 berhasil dikirim ke Google Drive: ' + result.get('url', ''))
+
+except urllib.error.HTTPError as e:
+    print("CALLBACK_HTTP_ERROR:", e.code)
+    print("CALLBACK_ERROR_URL:", e.geturl())
+    print("CALLBACK_ERROR_RESPONSE:", e.read().decode(errors='replace')[:4000])
+    raise
