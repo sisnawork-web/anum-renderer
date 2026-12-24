@@ -1,0 +1,27 @@
+name: Render ANUM Reels
+on:
+  workflow_dispatch:
+    inputs:
+      job_json:
+        description: 'Payload pekerjaan dari Apps Script'
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install FFmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Render and deliver MP4
+        env:
+          JOB_JSON: ${{ inputs.job_json }}
+          CALLBACK_TOKEN: ${{ secrets.ANUM_CALLBACK_TOKEN }}
+        run: python render.py
